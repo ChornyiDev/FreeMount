@@ -129,6 +129,7 @@ secret. User tokens and passwords remain Keychain-only.
 - **Concurrency Safety:** Mark shared services as `actor` or `@MainActor` as appropriate. Avoid data races and ensure `Sendable` conformance for models passing across concurrency domains.
 - **Error Handling:** Define strongly typed `Error` enums for every subsystem (`RcloneError`, `MountError`, `KeychainError`). Never ignore errors silently; bubble them to the UI state.
 - **Testing:** Maintain unit tests for API clients, config parsers, and view models (`swift test`).
+- Add or update tests for behavior changes when the project has an applicable test layer. Whenever a task requires tests, write or update those tests before changing the implementation they cover.
 
 
 ## 7. Architecture Ownership and Code Addition Gate
