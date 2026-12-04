@@ -62,7 +62,7 @@ final class RcloneRPCAuthenticationTests: XCTestCase {
     }
     func testLaunchKeepsSecretsOutOfArgumentsAndDisablesInheritedOptions() async throws {
         let credential = try await testRPCCredentialProvider()
-        let arguments = RcloneDaemonLaunch.arguments(port: 5572)
+        let arguments = RcloneDaemonLaunch.arguments(port: 5572, authenticationPath: "/private/test/verifier")
         XCTAssertFalse(arguments.contains { $0.contains("no-auth") || $0.contains(String(repeating: "a", count: 64)) })
         let environment = RcloneDaemonLaunch.environment(inherited: ["RCLONE_RC_NO_AUTH": "true", "RCLONE_RC_WEB_GUI": "true", "RCLONE_LOG_LEVEL": "DEBUG", "PATH": "/test"])
         XCTAssertNil(environment["RCLONE_RC_NO_AUTH"])
@@ -70,18 +70,14 @@ final class RcloneRPCAuthenticationTests: XCTestCase {
         XCTAssertNil(environment["RCLONE_LOG_LEVEL"])
         XCTAssertEqual(environment["PATH"], "/test")
         XCTAssertNil(environment["RCLONE_RC_PASS"])
-        let inputFile = try RcloneDaemonLaunch.authenticationInput(credentials: credential)
-        defer { try? inputFile.close() }
-        var info = stat()
-        XCTAssertEqual(fstat(inputFile.fileDescriptor, &info), 0)
-        XCTAssertEqual(info.st_nlink, 0)
-        XCTAssertEqual(info.st_mode & 0o777, 0o600)
-        let input = inputFile.readDataToEndOfFile()
-        try inputFile.seek(toOffset: 0)
-        XCTAssertEqual(inputFile.readDataToEndOfFile(), input)
-        XCTAssertEqual(input, credential.htpasswdData)
-        XCTAssertTrue(String(decoding: input, as: UTF8.self).hasPrefix("freemount:{SHA}"))
-        XCTAssertFalse(String(decoding: input, as: UTF8.self).contains(String(repeating: "a", count: 64)))
+        let fileURL = try RcloneDaemonLaunch.authenticationFile(credentials: credential)
+        defer { try? FileManager.default.removeItem(at: fileURL) }
+        let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+        XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        let verifier = try Data(contentsOf: fileURL)
+        XCTAssertEqual(try Data(contentsOf: fileURL), verifier)
+        XCTAssertEqual(verifier, credential.htpasswdData)
+        XCTAssertFalse(String(decoding: verifier, as: UTF8.self).contains(String(repeating: "a", count: 64)))
         XCTAssertFalse(String(reflecting: credential).contains(String(repeating: "a", count: 64)))
     }
     func testAuthenticatedRequestsUseHeaderAndSanitizeRejection() async throws {

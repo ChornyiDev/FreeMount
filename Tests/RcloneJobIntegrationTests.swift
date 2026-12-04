@@ -52,10 +52,11 @@ final class RcloneJobIntegrationTests: XCTestCase {
         http.standardOutput = sink; http.standardError = sink
         try http.run()
         daemon.executableURL = binary
-        daemon.arguments = ["rcd", "--rc-addr", "127.0.0.1:\(basePort + 1)", "--config", "/dev/null", "--rc-htpasswd=/dev/stdin", "--bwlimit", "96k"]
         let credential = try RcloneRPCredentials.generate()
+        let verifier = try RcloneDaemonLaunch.authenticationFile(credentials: credential)
+        defer { try? FileManager.default.removeItem(at: verifier) }
+        daemon.arguments = ["rcd", "--rc-addr", "127.0.0.1:\(basePort + 1)", "--config", "/dev/null", "--rc-htpasswd=\(verifier.path)", "--bwlimit", "96k"]
         daemon.environment = RcloneDaemonLaunch.environment()
-        daemon.standardInput = try RcloneDaemonLaunch.authenticationInput(credentials: credential)
         daemon.standardOutput = sink; daemon.standardError = sink
         try daemon.run()
         let client = RcloneClient(port: basePort + 1, credentialProvider: { credential })

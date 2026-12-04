@@ -10,6 +10,7 @@ public actor RcloneProcessSupervisor {
     private var process: Process?
     private var outputPipe: Pipe?
     private var errorPipe: Pipe?
+    private var authenticationFile: URL?
     private var startupTask: Task<RcloneClient, Error>?
     public let client: RcloneClient
     private let credentialStore: RcloneRPCredentialStore
@@ -60,9 +61,10 @@ public actor RcloneProcessSupervisor {
         // 2. Prepare process
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: binaryPath)
-        proc.arguments = RcloneDaemonLaunch.arguments(port: port)
+        let verifier = try RcloneDaemonLaunch.authenticationFile(credentials: await credentialStore.load())
+        authenticationFile = verifier
+        proc.arguments = RcloneDaemonLaunch.arguments(port: port, authenticationPath: verifier.path)
         proc.environment = RcloneDaemonLaunch.environment()
-        proc.standardInput = try RcloneDaemonLaunch.authenticationInput(credentials: await credentialStore.load())
 
         let outPipe = Pipe()
         let errPipe = Pipe()
@@ -86,7 +88,7 @@ public actor RcloneProcessSupervisor {
         // Termination handler
         proc.terminationHandler = { [weak self] terminatedProc in
             Task { [weak self] in
-                await self?.handleTermination(status: terminatedProc.terminationStatus)
+                await self?.handleTermination(status: terminatedProc.terminationStatus, pid: terminatedProc.processIdentifier)
             }
         }
 
@@ -147,6 +149,7 @@ public actor RcloneProcessSupervisor {
             self.daemonPID = nil
             self.startedAt = nil
             self.process = nil
+            cleanupPipes()
             return true
         }
 
@@ -235,6 +238,11 @@ public actor RcloneProcessSupervisor {
     }
 
     private func cleanupPipes() {
+        if let verifier = authenticationFile {
+            do { try FileManager.default.removeItem(at: verifier) }
+            catch { Self.log.error("Could not remove local rclone verifier: \(error.localizedDescription, privacy: .public)") }
+            authenticationFile = nil
+        }
         if let out = outputPipe {
             out.fileHandleForReading.readabilityHandler = nil
             try? out.fileHandleForReading.close()
@@ -247,7 +255,8 @@ public actor RcloneProcessSupervisor {
         }
     }
 
-    private func handleTermination(status: Int32) {
+    private func handleTermination(status: Int32, pid: Int32) {
+        guard process?.processIdentifier == pid else { return }
         self.cleanupPipes()
         self.isRunning = false
         self.daemonPID = nil
