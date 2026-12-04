@@ -20,15 +20,15 @@ final class FileProviderDomainDescriptorTests: XCTestCase {
         )
     }
 
-    func testNonGoogleRemoteIsRejected() {
+    func testUnregisteredProviderIsRejected() {
         let remote = RemoteConfig(
-            name: "S3",
-            provider: .s3,
+            name: "Unsupported",
+            provider: .b2,
             bucketOrRootPath: "bucket"
         )
 
         XCTAssertThrowsError(try FileProviderDomainDescriptor(remote: remote)) { error in
-            XCTAssertEqual(error as? FileProviderDomainError, .unsupportedProvider(.s3))
+            XCTAssertEqual(error as? FileProviderDomainError, .unsupportedProvider(.b2))
         }
     }
 
@@ -57,11 +57,11 @@ final class FileProviderDomainDescriptorTests: XCTestCase {
     func testProviderRegistryExposesOnlyImplementedProviders() {
         let providers = ProviderRegistry.shared.registeredProviders
 
-        XCTAssertEqual(providers.map(\.id), [.googleDrive, .googleCloudStorage, .sftp, .webdav, .smb, .ftp])
+        XCTAssertEqual(providers.map(\.id), [.googleDrive, .googleCloudStorage, .sftp, .webdav, .smb, .ftp, .s3])
         XCTAssertNotNil(ProviderRegistry.shared.provider(for: .googleDrive))
         XCTAssertNotNil(ProviderRegistry.shared.provider(for: .sftp))
         XCTAssertNotNil(ProviderRegistry.shared.provider(for: .webdav))
-        XCTAssertNil(ProviderRegistry.shared.provider(for: .s3))
+        XCTAssertNotNil(ProviderRegistry.shared.provider(for: .s3))
     }
 
     func testBlankDisplayNameIsRejected() {

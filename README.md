@@ -30,7 +30,7 @@ It is also open source and free, and uses Apple's native File Provider rather th
 | Google Cloud Storage | OAuth and Service Account keys, one bucket per connection. Live validation pending. |
 | SFTP, WebDAV | Working. SFTP supports Cloudflare Tunnel, jump hosts and custom ProxyCommand. WebDAV Digest-only servers are unsupported. |
 | SMB, FTP/FTPS | Implemented. Live validation on real servers pending. |
-| S3 | Planned |
+| S3-compatible storage | Implemented; Finder and service validation pending. File and folder moves require comparable checksums. |
 
 Connections appear in Finder under Locations (`~/Library/CloudStorage`). Credentials stay in the macOS Keychain; nothing sensitive is written to disk in plaintext.
 

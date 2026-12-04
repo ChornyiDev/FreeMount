@@ -20,7 +20,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .build/rclone-artifacts
-          key: rclone-v1.75.1
+          key: rclone-v1.76.0
 
       - name: Install XcodeGen
         run: brew install xcodegen

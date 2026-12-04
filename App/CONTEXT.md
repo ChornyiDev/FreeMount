@@ -17,7 +17,10 @@ See [the maintained architecture](../docs/architecture.md) for ownership.
 
 ## Current State
 Drive and GCS are implemented; GCS live Finder release sign-off remains pending.
-SFTP, WebDAV and SMB forms/backends are registered; SMB live Finder validation is pending. S3 is unavailable. macOS owns downloaded content; no VFS cache controls or
+SFTP, WebDAV, SMB, FTP/FTPS and S3 forms/backends are registered. S3 uses the
+shared object-storage backend with S3-specific policies; signed Finder and
+service validation remain pending. SMB live Finder validation is pending. macOS
+owns downloaded content; no VFS cache controls or
 alternative filesystem mount engine exist.
 
 FreeMountApp creates one RcloneProcessSupervisor and injects it directly into
@@ -48,13 +51,16 @@ GCS retains Google Account/Service Account authorization, immutable bucket roots
 exact name validation and best-effort metadata preflight with ordinary RC.
 Directory moves copy and verify complete inventories before source deletion.
 Atomic external-writer protection and revision-pinned hydration are outside scope.
+S3 moves require matching usable checksums and complete inventories before source
+cleanup; absent checksum evidence prevents cleanup. Temporary credentials are
+entered and replaced manually.
 
 Complete working-set inventories and confirmed-success cancellation handling remain
 required. Unknown job outcomes retain staging and unresolved move intent.
 
 ## Dependencies
 macOS 14+; SwiftUI/AppKit, Observation, FileProvider, Security and Swift Concurrency.
-The signed host bundles checksum-pinned official v1.75.1 binaries for arm64/amd64.
+The signed host bundles checksum-pinned official v1.76.0 binaries for arm64/amd64.
 The development installer downloads the same artifacts.
 
 ## Known Issues

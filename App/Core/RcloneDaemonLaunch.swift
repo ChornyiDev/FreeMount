@@ -1,6 +1,7 @@
 import Foundation
+import Darwin
 
-/// A password verifier is streamed through a private stdin pipe, never a file.
+/// The unlinked stdin file contains only a verifier of the random RC password.
 struct RcloneDaemonLaunch {
     static func arguments(port: Int) -> [String] {
         ["rcd", "--rc-addr=127.0.0.1:\(port)", "--config=/dev/null", "--rc-htpasswd=/dev/stdin", "--log-format=json", "--log-level=NOTICE"]
@@ -18,11 +19,24 @@ struct RcloneDaemonLaunch {
         }
         return env
     }
-    static func authenticationInput(credentials: RcloneRPCredentials) throws -> Pipe {
-        let pipe = Pipe()
-        try pipe.fileHandleForWriting.write(contentsOf: credentials.htpasswdData)
-        try pipe.fileHandleForWriting.close()
-        return pipe
+    static func authenticationInput(credentials: RcloneRPCredentials) throws -> FileHandle {
+        var path = Array((NSTemporaryDirectory() + "freemount-rc-XXXXXX").utf8CString)
+        let fd = mkstemp(&path)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        guard unlink(&path) == 0 else {
+            let error = errno
+            close(fd)
+            throw POSIXError(POSIXErrorCode(rawValue: error) ?? .EIO)
+        }
+        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        do {
+            try file.write(contentsOf: credentials.htpasswdData)
+            try file.seek(toOffset: 0)
+            return file
+        } catch {
+            try? file.close()
+            throw error
+        }
     }
 }
 

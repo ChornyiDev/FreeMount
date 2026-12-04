@@ -9,7 +9,7 @@ func testRcloneRuntimePath() throws -> String {
     #endif
     let path = ProcessInfo.processInfo.environment["FREEMOUNT_TEST_RCLONE"]
         ?? URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent(".build/rclone-artifacts/v1.75.1/rclone-" + architecture).path
+            .appendingPathComponent(".build/rclone-artifacts/v1.76.0/rclone-" + architecture).path
     guard FileManager.default.isExecutableFile(atPath: path) else {
         throw XCTSkip("Build the official helper or set FREEMOUNT_TEST_RCLONE for disposable daemon tests")
     }

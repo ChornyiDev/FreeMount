@@ -149,11 +149,12 @@ public actor RcloneClient {
     /// Retrieves file or directory metadata for one remote item.
     public func stat(
         fs: RcloneFileSystemReference,
-        path: String
+        path: String,
+        showHash: Bool = false
     ) async throws -> RcloneListedItem? {
         let response: RcloneStatResponse = try await post(
             endpoint: "operations/stat",
-            payload: RclonePathOperationRequest(fs: fs, remote: path)
+            payload: RclonePathOperationRequest(fs: fs, remote: path, opt: showHash ? .init(showHash: true) : nil)
         )
         return response.item
     }

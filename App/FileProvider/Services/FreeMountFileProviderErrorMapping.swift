@@ -21,6 +21,12 @@ public enum FreeMountFileProviderErrorMapping {
         if let rpcError = error as? RcloneRPCAuthenticationError {
             return NSFileProviderError(.cannotSynchronize, userInfo: [NSLocalizedDescriptionKey: rpcError.localizedDescription])
         }
+        if let nameError = error as? S3ObjectNameError {
+            return NSFileProviderError(.cannotSynchronize, userInfo: [NSLocalizedDescriptionKey: nameError.localizedDescription])
+        }
+        if let moveError = error as? S3MoveError {
+            return NSFileProviderError(.cannotSynchronize, userInfo: [NSLocalizedDescriptionKey: moveError.localizedDescription])
+        }
         if let jobError = error as? RcloneJobError {
             return NSFileProviderError(.cannotSynchronize, userInfo: [NSLocalizedDescriptionKey: jobError.localizedDescription])
         }

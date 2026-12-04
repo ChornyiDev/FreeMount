@@ -125,6 +125,7 @@ public struct RcloneListedItem: Codable, Sendable, Equatable {
     public let modTime: Date?
     public let isDir: Bool
     public let id: String?
+    public let hashes: [String: String]?
 
     enum CodingKeys: String, CodingKey {
         case path = "Path"
@@ -134,6 +135,7 @@ public struct RcloneListedItem: Codable, Sendable, Equatable {
         case modTime = "ModTime"
         case isDir = "IsDir"
         case id = "ID"
+        case hashes = "Hashes"
     }
 
     public init(
@@ -143,7 +145,8 @@ public struct RcloneListedItem: Codable, Sendable, Equatable {
         mimeType: String? = nil,
         modTime: Date? = nil,
         isDir: Bool,
-        id: String? = nil
+        id: String? = nil,
+        hashes: [String: String]? = nil
     ) {
         self.path = path
         self.name = name
@@ -152,6 +155,7 @@ public struct RcloneListedItem: Codable, Sendable, Equatable {
         self.modTime = modTime
         self.isDir = isDir
         self.id = id
+        self.hashes = hashes
     }
 
     public init(from decoder: Decoder) throws {
@@ -163,6 +167,7 @@ public struct RcloneListedItem: Codable, Sendable, Equatable {
         self.modTime = try? container.decode(Date.self, forKey: .modTime)
         self.isDir = (try? container.decode(Bool.self, forKey: .isDir)) ?? false
         self.id = try? container.decode(String.self, forKey: .id)
+        self.hashes = try? container.decode([String: String].self, forKey: .hashes)
     }
 }
 
@@ -215,10 +220,17 @@ public struct RcloneCopyFileRequest: Codable, Sendable, Equatable {
 public struct RclonePathOperationRequest: Codable, Sendable, Equatable {
     public let fs: RcloneFileSystemReference
     public let remote: String
+    public let opt: HashOptions?
 
-    public init(fs: RcloneFileSystemReference, remote: String) {
+    public struct HashOptions: Codable, Sendable, Equatable {
+        public let showHash: Bool
+        public init(showHash: Bool) { self.showHash = showHash }
+    }
+
+    public init(fs: RcloneFileSystemReference, remote: String, opt: HashOptions? = nil) {
         self.fs = fs
         self.remote = remote
+        self.opt = opt
     }
 }
 

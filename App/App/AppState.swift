@@ -254,14 +254,14 @@ public final class AppState {
             // 2. By provider + name — catches legacy records without a stored key.
             if let existingIndex = remotes.firstIndex(where: { $0.keychainAccountKey == record.account })
                 ?? remotes.firstIndex(where: {
-                    provider != .googleCloudStorage &&
+                    provider != .googleCloudStorage && provider != .s3 &&
                     $0.provider == provider &&
                     $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ==
                     name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 }) {
                 remotes[existingIndex].keychainAccountKey = record.account
             } else {
-                if provider == .googleCloudStorage { continue }
+                if provider == .googleCloudStorage || provider == .s3 { continue }
                 // Only create a new entry when no existing remote matches.
                 // Use the parsed UUID if available; otherwise generate a stable new UUID
                 // (it is persisted on first write and matched via keychainAccountKey thereafter).

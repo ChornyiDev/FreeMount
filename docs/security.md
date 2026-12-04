@@ -17,8 +17,9 @@
 ## Local rclone daemon
 
 - `rclone rcd` listens on `127.0.0.1` only and requires authentication. The RC
-  password stays in Keychain; only an htpasswd verifier is streamed to the
-  daemon's stdin, so no plaintext password appears in argv, environment or files.
+  password stays in Keychain. The daemon reads its htpasswd verifier from an
+  unlinked, owner-only temporary file on stdin. The plaintext password never
+  appears in arguments, the environment, or files.
 - An existing listener is adopted only if an anonymous probe returns `401`.
   Unauthenticated daemons are rejected.
 - The runtime is an official rclone release pinned by checksum, signed with the

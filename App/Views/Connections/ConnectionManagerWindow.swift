@@ -90,7 +90,12 @@ struct ConnectionManagerWindow: View {
                         await appState.mount(saved, using: supervisor, preferences: preferences)
                     }
                 },
-                onCancel: { mode = .empty }
+                onCancel: { mode = .empty },
+                onCredentialCleanupFailure: {
+                    let message = "The unused S3 credential could not be removed from Keychain. Check Keychain access and remove the unused credential."
+                    appState.lastError = .keychainError(status: -1, message: message)
+                    credentialCleanupError = message
+                }
             )
 
         case .existing(let id):

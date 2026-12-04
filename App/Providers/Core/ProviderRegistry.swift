@@ -7,7 +7,8 @@ public struct ProviderRegistry: Sendable {
         SFTPProvider.registration,
         WebDAVProvider.registration,
         SMBProvider.registration,
-        FTPProvider.registration
+        FTPProvider.registration,
+        S3ProviderRegistration.registration
     ])
 
     public let registeredProviders: [CloudProvider]

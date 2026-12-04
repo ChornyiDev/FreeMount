@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F3A000000000000000000001 /* S3Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000003 /* S3Configuration.swift */; };
+		F3A000000000000000000002 /* S3Configuration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000003 /* S3Configuration.swift */; };
+		F3A000000000000000000004 /* S3ConnectionForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A000000000000000000005 /* S3ConnectionForm.swift */; };
 		053AC842A2D302C2D8683C20 /* ConnectionFormFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A98F279659585F528B8EC59E /* ConnectionFormFooter.swift */; };
 		07F93F6403025EA8D3C8FED0 /* SMBFileProviderBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D7A8B27112E7937048B0F5 /* SMBFileProviderBackend.swift */; };
 		087B4947DF4E567E861BD563 /* CloudProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = B170FCC8467337B42EB06234 /* CloudProvider.swift */; };
@@ -188,6 +191,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F3A000000000000000000003 /* S3Configuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = S3Configuration.swift; sourceTree = "<group>"; };
+		F3A000000000000000000005 /* S3ConnectionForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = S3ConnectionForm.swift; sourceTree = "<group>"; };
 		000F001D52437462880AD753 /* RcloneProcessSupervisor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RcloneProcessSupervisor.swift; sourceTree = "<group>"; };
 		0095D6045D033ECC49A29613 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		00BA84FCAD36BD3FF4670443 /* FreeMountDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeMountDefaults.swift; sourceTree = "<group>"; };
@@ -517,6 +522,7 @@
 				73F86CF1B1FA8183BDE7AC27 /* ConnectionDiagnostic.swift */,
 				0844F4C1A173CF08A59CDF1C /* ConnectionVerificationState.swift */,
 				0AEFF64FE46C15D2E42A5F2F /* FileProviderMutationCondition.swift */,
+				F3A000000000000000000003 /* S3Configuration.swift */,
 				5D037D8E478EEBCD616E31A0 /* FTPConfiguration.swift */,
 				A9FF66AA2849C2E0230AACA3 /* MountStatus.swift */,
 				3D799AD75BD423C55CB4EE95 /* RcloneJobModels.swift */,
@@ -586,6 +592,7 @@
 				EE4C58E48E6C0B914B65F77D /* ConnectionManagerWindow.swift */,
 				584E765A87A42CB7CC534285 /* ConnectionSidebarView.swift */,
 				EF1B1FDACE50287887666C43 /* ConnectionTestSection.swift */,
+				F3A000000000000000000005 /* S3ConnectionForm.swift */,
 				D5D6543E94A6BB81CC3F658C /* FTPConnectionForm.swift */,
 				A169D02D3287A3BC2C09EAF7 /* GoogleCloudConnectionForm.swift */,
 				CB7062A3BDDFBF22B0055D90 /* SFTPConnectionForm.swift */,
@@ -746,7 +753,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/zsh;
-			shellScript = "#!/bin/zsh\n\nset -euo pipefail\n\nversion=\"1.75.1\"\ncache_dir=\"$(\"${PROJECT_DIR:?PROJECT_DIR is required}/scripts/download-rclone-runtime.sh\")\"\nhelpers_dir=\"${TARGET_BUILD_DIR:?TARGET_BUILD_DIR is required}/${CONTENTS_FOLDER_PATH:?CONTENTS_FOLDER_PATH is required}/Helpers\"\nlicense_dir=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH:?UNLOCALIZED_RESOURCES_FOLDER_PATH is required}/Licenses\"\n\nmkdir -p \"$cache_dir\" \"$helpers_dir\" \"$license_dir\"\ninstall -m 0644 \"${PROJECT_DIR}/scripts/licenses/rclone-COPYING\" \"$license_dir/rclone-COPYING\"\n\nfor arch in arm64 amd64; do\n    destination=\"$helpers_dir/rclone-${arch}\"\n    install -m 0755 \"$cache_dir/rclone-${arch}\" \"$destination\"\n\n    if [[ \"${CODE_SIGNING_ALLOWED:-YES}\" != \"NO\" ]]; then\n        identity=\"${EXPANDED_CODE_SIGN_IDENTITY:--}\"\n        if [[ \"$identity\" == \"-\" ]]; then\n            codesign --force --sign - \"$destination\"\n        else\n            codesign --force --sign \"$identity\" --options runtime \"$destination\"\n        fi\n    fi\n\n    print \"Packaged rclone v${version} ($arch) at $destination\"\ndone\n";
+			shellScript = "#!/bin/zsh\n\nset -euo pipefail\n\nversion=\"1.76.0\"\ncache_dir=\"$(\"${PROJECT_DIR:?PROJECT_DIR is required}/scripts/download-rclone-runtime.sh\")\"\nhelpers_dir=\"${TARGET_BUILD_DIR:?TARGET_BUILD_DIR is required}/${CONTENTS_FOLDER_PATH:?CONTENTS_FOLDER_PATH is required}/Helpers\"\nlicense_dir=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH:?UNLOCALIZED_RESOURCES_FOLDER_PATH is required}/Licenses\"\n\nmkdir -p \"$cache_dir\" \"$helpers_dir\" \"$license_dir\"\ninstall -m 0644 \"${PROJECT_DIR}/scripts/licenses/rclone-COPYING\" \"$license_dir/rclone-COPYING\"\n\nfor arch in arm64 amd64; do\n    destination=\"$helpers_dir/rclone-${arch}\"\n    install -m 0755 \"$cache_dir/rclone-${arch}\" \"$destination\"\n\n    if [[ \"${CODE_SIGNING_ALLOWED:-YES}\" != \"NO\" ]]; then\n        identity=\"${EXPANDED_CODE_SIGN_IDENTITY:--}\"\n        if [[ \"$identity\" == \"-\" ]]; then\n            codesign --force --sign - \"$destination\"\n        else\n            codesign --force --sign \"$identity\" --options runtime \"$destination\"\n        fi\n    fi\n\n    print \"Packaged rclone v${version} ($arch) at $destination\"\ndone\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -775,6 +782,8 @@
 				FE43260E6C8CDEC77AB8889E /* CredentialRedactor.swift in Sources */,
 				2C325B154948EA93908F53A4 /* DesignSystem.swift in Sources */,
 				7886A198AD8CECC2652D2EC7 /* Errors.swift in Sources */,
+				F3A000000000000000000001 /* S3Configuration.swift in Sources */,
+				F3A000000000000000000004 /* S3ConnectionForm.swift in Sources */,
 				DD6092222DBAAF1729490718 /* FTPConfiguration.swift in Sources */,
 				1C1A5A72FF176FB46A784D73 /* FTPConnectionForm.swift in Sources */,
 				EC92504FA0AAED5C32BF1E07 /* FTPFileProviderBackend.swift in Sources */,
@@ -856,6 +865,7 @@
 				8F27B02FBE887E07FB8A87FD /* CredentialRedactor.swift in Sources */,
 				D9B5E528E2BA128E855405A5 /* DesignSystem.swift in Sources */,
 				D5C84B7C886B76D685BD0C4F /* Errors.swift in Sources */,
+				F3A000000000000000000002 /* S3Configuration.swift in Sources */,
 				EDE38836AABA86AA242D6767 /* FTPConfiguration.swift in Sources */,
 				9851C1B36C93FD9CA88C8001 /* FTPFileProviderBackend.swift in Sources */,
 				0A76261510CEF0417FFF6C77 /* FileProviderBackend.swift in Sources */,

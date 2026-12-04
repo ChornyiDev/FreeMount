@@ -2,13 +2,13 @@
 # Fetch official, checksum-pinned macOS binaries; no source patch or Go toolchain.
 set -euo pipefail
 project_dir="${PROJECT_DIR:-${0:A:h:h}}"
-version="1.75.1"
+version="1.76.0"
 cache_dir="$project_dir/.build/rclone-artifacts/v${version}"
 mkdir -p "$cache_dir"
 for runtime_arch in arm64 amd64; do
     case "$runtime_arch" in
-        arm64) expected_sha="c61d7a371c62bcbbe882c3423aa4b8bf63485c248dd0f692997b8f0c3f6d0c6f" ;;
-        amd64) expected_sha="29253d0288b8fbbac46baad6e5f6add6cb01d462c79f10805bbd4631c4cdf82c" ;;
+        arm64) expected_sha="e72dc90b70f4947a7b72b61bde4a4fbba5777b2874fb448951ffdde67ebd0ab7" ;;
+        amd64) expected_sha="4f5835733d52b818340f97b1fc0348a70461534d123363a183ca2b660219595a" ;;
     esac
     archive="$cache_dir/rclone-v${version}-osx-${runtime_arch}.zip"
     if [[ ! -f "$archive" ]]; then

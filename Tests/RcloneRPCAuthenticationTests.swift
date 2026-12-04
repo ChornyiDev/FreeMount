@@ -70,8 +70,15 @@ final class RcloneRPCAuthenticationTests: XCTestCase {
         XCTAssertNil(environment["RCLONE_LOG_LEVEL"])
         XCTAssertEqual(environment["PATH"], "/test")
         XCTAssertNil(environment["RCLONE_RC_PASS"])
-        let pipe = try RcloneDaemonLaunch.authenticationInput(credentials: credential)
-        let input = pipe.fileHandleForReading.readDataToEndOfFile()
+        let inputFile = try RcloneDaemonLaunch.authenticationInput(credentials: credential)
+        defer { try? inputFile.close() }
+        var info = stat()
+        XCTAssertEqual(fstat(inputFile.fileDescriptor, &info), 0)
+        XCTAssertEqual(info.st_nlink, 0)
+        XCTAssertEqual(info.st_mode & 0o777, 0o600)
+        let input = inputFile.readDataToEndOfFile()
+        try inputFile.seek(toOffset: 0)
+        XCTAssertEqual(inputFile.readDataToEndOfFile(), input)
         XCTAssertEqual(input, credential.htpasswdData)
         XCTAssertTrue(String(decoding: input, as: UTF8.self).hasPrefix("freemount:{SHA}"))
         XCTAssertFalse(String(decoding: input, as: UTF8.self).contains(String(repeating: "a", count: 64)))
@@ -122,6 +129,7 @@ final class RcloneRPCAuthenticationTests: XCTestCase {
             let wrong = RcloneClient(port: port, credentialProvider: testRPCCredentialProvider)
             do { try await wrong.noop(); XCTFail("Incorrect secret must be rejected") }
             catch { XCTAssertEqual(error as? RcloneRPCAuthenticationError, .authenticationRejected) }
+            try await client.noop()
             try await client.noop()
             let restarted = try await supervisor.restartDaemon()
             XCTAssertTrue(restarted.isRunning)

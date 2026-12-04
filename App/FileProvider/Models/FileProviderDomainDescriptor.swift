@@ -101,6 +101,9 @@ public struct FileProviderConnectionDescriptor: Codable, Sendable, Equatable, Id
 
     public init(remote: RemoteConfig) throws {
         domain = try FileProviderDomainDescriptor(remote: remote)
+        if remote.provider == .s3 {
+            guard try S3Configuration.bucketName(remote.bucketOrRootPath) == remote.bucketOrRootPath else { throw S3ConfigurationError.invalidBucket }
+        }
         if remote.provider == .googleCloudStorage {
             try GoogleCloudStorageSelection.validateBucket(remote.bucketOrRootPath)
             guard let selection = remote.googleCloudStorage, selection.bucket == remote.bucketOrRootPath else {
@@ -135,6 +138,9 @@ public struct FileProviderConnectionDescriptor: Codable, Sendable, Equatable, Id
         keychainAccountKey = try container.decode(String.self, forKey: .keychainAccountKey)
         googleDriveSharedDriveID = try container.decodeIfPresent(String.self, forKey: .googleDriveSharedDriveID)
         isReadOnly = try container.decode(Bool.self, forKey: .isReadOnly)
+        if domain.provider == .s3 {
+            guard try S3Configuration.bucketName(rootPath) == rootPath else { throw S3ConfigurationError.invalidBucket }
+        }
         if domain.provider == .googleCloudStorage {
             try GoogleCloudStorageSelection.validateBucket(rootPath)
         }

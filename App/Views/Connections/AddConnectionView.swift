@@ -7,6 +7,7 @@ struct AddConnectionView: View {
     let supervisor: RcloneProcessSupervisor
     let onSave: (RemoteConfig) -> Void
     let onCancel: () -> Void
+    let onCredentialCleanupFailure: () -> Void
 
     @State private var provider: ProviderID = .googleDrive
     @State private var name: String
@@ -53,7 +54,8 @@ struct AddConnectionView: View {
         supervisor: RcloneProcessSupervisor,
         existingNames: [String] = [],
         onSave: @escaping (RemoteConfig) -> Void,
-        onCancel: @escaping () -> Void = {}
+        onCancel: @escaping () -> Void = {},
+        onCredentialCleanupFailure: @escaping () -> Void = {}
     ) {
         self.keychain = keychain
         self.supervisor = supervisor
@@ -61,43 +63,33 @@ struct AddConnectionView: View {
         _name = State(initialValue: Self.uniqueName(base: "Google Drive", existingNames: existingNames))
         self.onSave = onSave
         self.onCancel = onCancel
+        self.onCredentialCleanupFailure = onCredentialCleanupFailure
     }
 
     @FocusState private var isNameFocused: Bool
-
-    private func isDefaultGeneratedName(_ value: String) -> Bool {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        for p in ProviderRegistry.shared.registeredProviders {
-            let base = p.displayName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if trimmed == base { return true }
-            if trimmed.hasPrefix(base) {
-                let suffix = trimmed.dropFirst(base.count).trimmingCharacters(in: .whitespaces)
-                if suffix.isEmpty || Int(suffix) != nil {
-                    return true
-                }
-            }
-        }
-        return false
-    }
 
     // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
+            providerPicker
+                .padding(.horizontal, DSSpacing.xl)
+                .padding(.top, DSSpacing.xl)
             if provider == .googleCloudStorage {
-                GoogleCloudConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, providerPicker: providerPicker, name: $name, isCustomName: $isCustomName)
+                GoogleCloudConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, name: $name, isCustomName: $isCustomName)
             } else if provider == .sftp {
-                SFTPConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, providerPicker: providerPicker, name: $name, isCustomName: $isCustomName)
+                SFTPConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, name: $name, isCustomName: $isCustomName)
             } else if provider == .ftp {
-                FTPConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, providerPicker: providerPicker, name: $name, isCustomName: $isCustomName)
+                FTPConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, name: $name, isCustomName: $isCustomName)
             } else if provider == .smb {
-                SMBConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, providerPicker: providerPicker, name: $name, isCustomName: $isCustomName)
+                SMBConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, name: $name, isCustomName: $isCustomName)
             } else if provider == .webdav {
-                WebDAVConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, providerPicker: providerPicker, name: $name, isCustomName: $isCustomName)
+                WebDAVConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, name: $name, isCustomName: $isCustomName)
+            } else if provider == .s3 {
+                S3ConnectionForm(keychain: keychain, supervisor: supervisor, existingNames: existingNames, onSave: onSave, onCancel: onCancel, onCredentialCleanupFailure: onCredentialCleanupFailure, name: $name, isCustomName: $isCustomName)
             } else {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: DSSpacing.xl) {
-                        providerPicker
                         form
                     }
                     .padding(DSSpacing.xl)
@@ -110,7 +102,7 @@ struct AddConnectionView: View {
         .onChange(of: provider) { _, newProvider in
             pendingAuthorization = nil
             authorizationError = nil
-            if !isCustomName || isDefaultGeneratedName(name) {
+            if !isCustomName {
                 isCustomName = false
                 name = Self.uniqueName(base: newProvider.displayName, existingNames: existingNames)
             }
@@ -141,8 +133,7 @@ struct AddConnectionView: View {
         let isSelected = candidate.id == provider
 
         return Button {
-            // Replace the form immediately; animating this transaction crossfades
-            // the outgoing and incoming ScrollViews and their footers.
+            // Replace provider-specific fields without animating the transition.
             var transaction = Transaction(animation: nil)
             transaction.disablesAnimations = true
             withTransaction(transaction) { provider = candidate.id }

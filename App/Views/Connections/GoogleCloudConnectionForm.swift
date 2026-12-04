@@ -2,13 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Dependent selectors are reset synchronously before each discovery request.
-struct GoogleCloudConnectionForm<ProviderPicker: View>: View {
+struct GoogleCloudConnectionForm: View {
     let keychain: KeychainService
     let supervisor: RcloneProcessSupervisor
     let existingNames: [String]
     let onSave: (RemoteConfig) -> Void
     let onCancel: () -> Void
-    let providerPicker: ProviderPicker
     @State private var authorization: GoogleCloudAuthorization?
     @State private var authenticationMode: GoogleCloudAuthenticationMode = .googleAccount
     @State private var showKeyImporter = false
@@ -59,7 +58,6 @@ struct GoogleCloudConnectionForm<ProviderPicker: View>: View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DSSpacing.xl) {
-                    providerPicker
                     form
                 }
                 .padding(DSSpacing.xl)

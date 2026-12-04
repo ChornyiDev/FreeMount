@@ -15,6 +15,7 @@ public struct RemoteConfig: Codable, Identifiable, Sendable, Equatable {
     public var webdavConfiguration: WebDAVConfiguration?
     public var ftpConfiguration: FTPConfiguration?
     public var smbConfiguration: SMBConfiguration?
+    public var s3Configuration: S3Configuration?
     public var autoMountAtLaunch: Bool
     public var isReadOnly: Bool
 
@@ -31,6 +32,7 @@ public struct RemoteConfig: Codable, Identifiable, Sendable, Equatable {
         webdavConfiguration: WebDAVConfiguration? = nil,
         smbConfiguration: SMBConfiguration? = nil,
         ftpConfiguration: FTPConfiguration? = nil,
+        s3Configuration: S3Configuration? = nil,
         autoMountAtLaunch: Bool = false,
         isReadOnly: Bool = false
     ) {
@@ -46,6 +48,7 @@ public struct RemoteConfig: Codable, Identifiable, Sendable, Equatable {
         self.webdavConfiguration = webdavConfiguration
         self.smbConfiguration = smbConfiguration
         self.ftpConfiguration = ftpConfiguration
+        self.s3Configuration = s3Configuration
         self.autoMountAtLaunch = autoMountAtLaunch
         self.isReadOnly = isReadOnly
     }

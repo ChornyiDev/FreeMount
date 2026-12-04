@@ -12,6 +12,6 @@ runtime_dir="${FREEMOUNT_RUNTIME_DIR:-$HOME/Library/Application Support/FreeMoun
 mkdir -p "$runtime_dir"
 install -m 0755 "$artifact_dir/rclone-$runtime_arch" "$runtime_dir/rclone.tmp"
 codesign --force --sign - "$runtime_dir/rclone.tmp"
-[[ "$("$runtime_dir/rclone.tmp" version | head -n 1)" == "rclone v1.75.1" ]] || { print -u2 "Unexpected official runtime version"; exit 1; }
+[[ "$("$runtime_dir/rclone.tmp" version | head -n 1)" == "rclone v1.76.0" ]] || { print -u2 "Unexpected official runtime version"; exit 1; }
 mv "$runtime_dir/rclone.tmp" "$runtime_dir/rclone"
 print "Installed FreeMount official runtime at $runtime_dir/rclone"

@@ -17,8 +17,9 @@ needed for this flow.
 
 Google Drive and GCS have implementations. GCS live Finder sign-off remains
 pending. SFTP, WebDAV, SMB and FTP/FTPS use registered adapters over the shared rclone backend.
-SMB live Finder sign-off remains pending. S3 is unavailable until its backend and
-end-to-end validation exist. Existing Drive account deduplication and GCS bucket
+SMB live Finder sign-off remains pending. An S3-compatible connection uses the
+shared object-storage backend with S3-specific policies; signed Finder and service
+validation remain pending. Existing Drive account deduplication and GCS bucket
 connection identity must be preserved; do not invent a new identity scheme during
 cleanup.
 
@@ -151,12 +152,19 @@ presentation, not separate removal implementations.
   concurrent external writers and hydration is not revision pinned.
 - **GCS names:** listing omits unrepresentable or colliding object names. Unsafe
   folder mutations are rejected using complete inventories.
+- **S3:** one bucket per connection, with provider selection and manually supplied
+  static or temporary credentials in Keychain. Bucket discovery is optional. S3
+  moves copy, verify comparable object checksums and inventories, then delete the
+  source; when verification is unavailable the source is retained. These checks
+  are best effort against concurrent external writers. Session tokens are not
+  renewed automatically.
 - **Daemon:** `FreeMountApp` creates one `RcloneProcessSupervisor` and injects it
   into lifecycle, forms, settings and telemetry. Shutdown is graceful for 1.5 s,
   then SIGKILL.
 - **Activity:** in-memory session telemetry only (up to two hours / 1,000 results).
   No disk history, replay or cancellation path; Finder controls cancellation.
-- **Live validation pending:** GCS, SMB, FTP/FTPS and WebDAV on real servers.
+- **Live validation pending:** GCS, SMB, FTP/FTPS, WebDAV and S3-compatible
+  storage through Finder on real servers.
 
 ## Verification
 
