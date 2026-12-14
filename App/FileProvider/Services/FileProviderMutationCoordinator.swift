@@ -3,6 +3,15 @@ import Foundation
 /// Shared with the extension and unit tests. Cancellation is checked before
 /// starting; a returned backend result establishes success and is published.
 public enum FileProviderMutationCoordinator {
+    /// Reuse a directory identity only when the provider's prior content
+    /// version proves the same remote object is being reimported.
+    public static func canReconcileReimport(existing: FileProviderRemoteItem, expectedVersion: Data,
+                                            isDirectory: Bool, mayAlreadyExist: Bool, deletionConflicted: Bool) -> Bool {
+        guard mayAlreadyExist, !deletionConflicted, isDirectory, existing.isDirectory,
+              let id = existing.remoteObjectID, !id.isEmpty else { return false }
+        return expectedVersion == existing.contentVersion
+    }
+
     public static func create(backend: any FileProviderBackend, path: String, isDirectory: Bool, contents: URL?) async throws -> FileProviderRemoteItem {
         try Task.checkCancellation()
         if isDirectory { return try await backend.createDirectoryItem(at: path) }

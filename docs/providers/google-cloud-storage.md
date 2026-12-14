@@ -77,7 +77,7 @@ changes begin. Folder deletion uses enumerated files and empty-folder checks.
 
 ## Standard RC behavior and limits
 
-The bundled runtime is official rclone v1.75.1. Creation checks destination absence;
+The bundled runtime is official rclone v1.76.0. Creation checks destination absence;
 updates and deletes compare Finder metadata before issuing ordinary RC jobs. These
 checks are best effort: an external writer can change an object between the check
 and mutation. Hydration is not generation pinned; gzip objects use raw bytes

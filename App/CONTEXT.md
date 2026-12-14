@@ -47,13 +47,16 @@ RPC stores. A historical cloud secret migrates on absence, never after denied
 modern access, and is retired only after successful modern publication.
 
 Drive retains account deduplication, Shared Drives and read-only Shared with me.
+Reimported directories reuse an existing identity only when File Provider supplies
+the matching prior content version and the remote object has a stable ID. Other
+collisions remain errors; no name-only merge or automatic overwrite is performed.
 GCS retains Google Account/Service Account authorization, immutable bucket roots,
 exact name validation and best-effort metadata preflight with ordinary RC.
 Directory moves copy and verify complete inventories before source deletion.
 Atomic external-writer protection and revision-pinned hydration are outside scope.
 S3 moves require matching usable checksums and complete inventories before source
-cleanup; absent checksum evidence prevents cleanup. Temporary credentials are
-entered and replaced manually.
+cleanup; unsupported or absent checksum evidence prevents cleanup. Temporary
+credentials are entered and replaced manually.
 
 Complete working-set inventories and confirmed-success cancellation handling remain
 required. Unknown job outcomes retain staging and unresolved move intent.

@@ -258,6 +258,21 @@ final class FreeMountFileProviderExtension: NSObject, NSFileProviderReplicatedEx
 
                 try Task.checkCancellation()
 
+                if isDirectory, options.contains(.mayAlreadyExist), !options.contains(.deletionConflicted),
+                   let expectedVersion = itemTemplate.itemVersion?.contentVersion,
+                   let existing = try await backend.stat(at: targetPath),
+                   FileProviderMutationCoordinator.canReconcileReimport(
+                       existing: existing, expectedVersion: expectedVersion,
+                       isDirectory: isDirectory, mayAlreadyExist: true, deletionConflicted: false
+                   ) {
+                    let matched = self.makeProviderItem(for: existing, isReadOnly: connection.isReadOnly)
+                    self.itemCache.setObject(matched, forKey: matched.itemIdentifier.rawValue as NSString)
+                    self.store.recordKnownFolder(targetPath, forDomain: self.domain.identifier.rawValue)
+                    progress.completedUnitCount = 100
+                    completionHandler(matched, [], false, nil)
+                    return
+                }
+
                 let remoteItem = try await FileProviderMutationCoordinator.create(
                     backend: backend, path: targetPath, isDirectory: isDirectory, contents: url
                 )
@@ -660,6 +675,7 @@ public final class FreeMountWorkingSetEnumerator: NSObject, NSFileProviderEnumer
 
 extension FreeMountFileProviderExtension {
     static let makeAvailableOfflineAction = NSFileProviderExtensionActionIdentifier("com.freemount.action.makeAvailableOffline")
+    static let downloadOfflineAgainAction = NSFileProviderExtensionActionIdentifier("com.freemount.action.downloadOfflineAgain")
     static let removeOfflineCopyAction = NSFileProviderExtensionActionIdentifier("com.freemount.action.removeOfflineCopy")
 
     public func performAction(
@@ -677,12 +693,13 @@ extension FreeMountFileProviderExtension {
                 let (backend, _) = try self.resolveBackend()
 
                 switch actionIdentifier {
-                case Self.makeAvailableOfflineAction:
+                case Self.makeAvailableOfflineAction, Self.downloadOfflineAgainAction:
                     Self.log.info("Performing makeAvailableOffline for \(itemIdentifiers.count) items")
                     var downloadIdentifiers: [NSFileProviderItemIdentifier] = []
                     for identifier in itemIdentifiers {
                         guard let relativePath = identifier.remoteRelativePath else { continue }
                         self.store.recordPinned(relativePath, forDomain: domainId)
+                        self.itemCache.removeObject(forKey: identifier.rawValue as NSString)
 
                         if let item = try await backend.stat(at: relativePath), item.isDirectory {
                             self.store.recordKnownFolder(relativePath, forDomain: domainId)
@@ -694,7 +711,6 @@ extension FreeMountFileProviderExtension {
                             downloadIdentifiers.append(identifier)
                         }
 
-                        self.itemCache.removeObject(forKey: identifier.rawValue as NSString)
                     }
 
                     progress.totalUnitCount = Int64(downloadIdentifiers.count)
@@ -767,6 +783,19 @@ extension FreeMountFileProviderExtension {
                     completionHandler(CocoaError(.featureUnsupported))
                 }
             } catch {
+                if (actionIdentifier == Self.makeAvailableOfflineAction || actionIdentifier == Self.downloadOfflineAgainAction),
+                   let manager = NSFileProviderManager(for: self.domain) {
+                    // Pinning is the user's intent even when a download fails.
+                    // Publish it so the retry action remains accessible.
+                    try? await manager.signalEnumerator(for: .workingSet)
+                    for identifier in itemIdentifiers {
+                        self.itemCache.removeObject(forKey: identifier.rawValue as NSString)
+                        if let path = identifier.remoteRelativePath {
+                            let parent = FileProviderPath.parent(of: path)
+                            try? await manager.signalEnumerator(for: parent.isEmpty ? .rootContainer : .remoteItem(path: parent))
+                        }
+                    }
+                }
                 Self.log.error("Error executing custom action: \(error.localizedDescription, privacy: .public)")
                 completionHandler(FreeMountFileProviderExtension.mapError(error))
             }
@@ -790,7 +819,7 @@ extension FreeMountFileProviderExtension {
         try Task.checkCancellation()
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             manager.evictItem(identifier: identifier) { error in
-                if let error { continuation.resume(throwing: error) }
+                if let error, !FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(error) { continuation.resume(throwing: error) }
                 else { continuation.resume() }
             }
         }

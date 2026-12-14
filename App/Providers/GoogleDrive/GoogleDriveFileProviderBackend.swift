@@ -159,7 +159,7 @@ public actor GoogleDriveFileProviderBackend: FileProviderPathPrimitives {
             )
         }
         if normalizedPath.isEmpty, remote.googleDriveSharedDriveID == nil {
-            remoteItems.append(Self.sharedWithMeRootItem)
+            remoteItems.append(Self.sharedWithMeRootItem(existingNames: remoteItems.map(\.filename)))
         }
         return Self.deduplicatedByPath(remoteItems)
     }
@@ -171,7 +171,8 @@ public actor GoogleDriveFileProviderBackend: FileProviderPathPrimitives {
             return nil
         }
         if normalizedPath == Self.sharedWithMePath, remote.googleDriveSharedDriveID == nil {
-            return Self.sharedWithMeRootItem
+            let siblings = try await primaryBackend.listChildren(at: "")
+            return Self.sharedWithMeRootItem(existingNames: siblings.map(\.filename))
         }
         if Self.isSharedWithMePath(normalizedPath), remote.googleDriveSharedDriveID != nil {
             return nil
@@ -307,11 +308,28 @@ public actor GoogleDriveFileProviderBackend: FileProviderPathPrimitives {
     }
 
     static var sharedWithMeRootItem: FileProviderRemoteItem {
-        FileProviderRemoteItem(
+        sharedWithMeRootItem(existingNames: [])
+    }
+
+    static func sharedWithMeRootItem(existingNames: [String]) -> FileProviderRemoteItem {
+        func key(_ name: String) -> String {
+            name.precomposedStringWithCanonicalMapping.folding(options: .caseInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+        }
+        let occupied = Set(existingNames.map(key))
+        var name = sharedWithMeDisplayName
+        if occupied.contains(key(name)) {
+            name = "Shared with me (FreeMount)"
+            var suffix = 2
+            while occupied.contains(key(name)) {
+                name = "Shared with me (FreeMount \(suffix))"
+                suffix += 1
+            }
+        }
+        return FileProviderRemoteItem(
             id: "virtual:shared-with-me",
             parentPath: "",
             path: sharedWithMePath,
-            filename: sharedWithMeDisplayName,
+            filename: name,
             contentSize: 0,
             isDirectory: true,
             remoteObjectID: "virtual:shared-with-me",

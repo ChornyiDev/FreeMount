@@ -20,6 +20,8 @@ inventories, cancellation, session transfer telemetry and UI state. GCS naming
 coverage keeps supported siblings visible and rejects ambiguous paths/hidden
 folder descendants; warning-store-only tests were removed with that feature.
 Security/data-integrity fault tests remain.
+Reimport tests require an exact directory version and stable remote identity;
+they reject unverified names, files and deletion-conflicted items.
 Each mocked session routes to its own locked HTTP fixture; missing handlers fail
 requests instead of hanging. MoveRC is shared from `Helpers/MoveRC.swift`.
 

@@ -5,6 +5,14 @@ import FileProvider
 /// into Finder-understandable `NSFileProviderError` or `CocoaError` Codes.
 public enum FreeMountFileProviderErrorMapping {
 
+    /// Only use for errors returned by the local File Provider eviction API.
+    public static func isAlreadyAbsentFromCache(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return (nsError.domain == NSFileProviderErrorDomain && nsError.code == NSFileProviderError.Code.noSuchItem.rawValue)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
+            || (nsError.domain == NSCocoaErrorDomain && (nsError.code == CocoaError.Code.fileNoSuchFile.rawValue || nsError.code == CocoaError.Code.fileReadNoSuchFile.rawValue))
+    }
+
     public static func map(_ error: Error) -> Error {
         if let fpError = error as? NSFileProviderError {
             return fpError

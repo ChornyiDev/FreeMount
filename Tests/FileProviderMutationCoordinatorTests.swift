@@ -48,6 +48,18 @@ final class FileProviderMutationCoordinatorTests: XCTestCase {
     private let http = MockHTTPRouter()
     override func tearDown() { http.handler = nil }
 
+    func testReimportMatchesOnlyProvenExistingDirectoryVersion() {
+        let folder = FileProviderRemoteItem(id: "id", parentPath: "", path: "portfolio", filename: "portfolio", contentSize: 0, isDirectory: true, remoteObjectID: "cloud-id")
+        let version = folder.contentVersion
+        XCTAssertTrue(FileProviderMutationCoordinator.canReconcileReimport(existing: folder, expectedVersion: version, isDirectory: true, mayAlreadyExist: true, deletionConflicted: false))
+        XCTAssertFalse(FileProviderMutationCoordinator.canReconcileReimport(existing: folder, expectedVersion: Data("different".utf8), isDirectory: true, mayAlreadyExist: true, deletionConflicted: false))
+        XCTAssertFalse(FileProviderMutationCoordinator.canReconcileReimport(existing: folder, expectedVersion: version, isDirectory: true, mayAlreadyExist: false, deletionConflicted: false))
+        XCTAssertFalse(FileProviderMutationCoordinator.canReconcileReimport(existing: folder, expectedVersion: version, isDirectory: true, mayAlreadyExist: true, deletionConflicted: true))
+        XCTAssertFalse(FileProviderMutationCoordinator.canReconcileReimport(existing: folder, expectedVersion: version, isDirectory: false, mayAlreadyExist: true, deletionConflicted: false))
+        let noIdentity = FileProviderRemoteItem(id: "path", parentPath: "", path: "portfolio", filename: "portfolio", contentSize: 0, isDirectory: true)
+        XCTAssertFalse(FileProviderMutationCoordinator.canReconcileReimport(existing: noIdentity, expectedVersion: noIdentity.contentVersion, isDirectory: true, mayAlreadyExist: true, deletionConflicted: false))
+    }
+
     func testLegacyPostWriteMetadataLookupIsUncancelledForFileAndFolderCreation() async throws {
         for folder in [false, true] {
             let started = expectation(description: "Mutation started")
