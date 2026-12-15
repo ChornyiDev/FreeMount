@@ -8,3 +8,4 @@
 - [providers/google-drive.md](providers/google-drive.md)
 - [providers/google-cloud-storage.md](providers/google-cloud-storage.md)
 - [providers/network-protocols.md](providers/network-protocols.md): SFTP, WebDAV, SMB, FTP/FTPS
+- [providers/s3-compatible.md](providers/s3-compatible.md): S3-compatible storage setup and limits

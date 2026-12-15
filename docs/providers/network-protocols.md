@@ -17,8 +17,8 @@ Live Finder validation on real servers is pending for SMB and FTP/FTPS.
   HEAD probe rejects a confirmed Digest-only endpoint before listing. Digest
   authentication is handled entirely inside rclone (FreeMount passes credentials
   through); support is pending the upstream rclone fix and will work with the
-  next runtime bump once released. Bearer/Basic WebDAV servers are validated and
-  unaffected.
+  next runtime bump once released. A Bearer endpoint has been verified; broader
+  real-server Finder validation for WebDAV remains pending.
 - Bearer mode omits username and password: rclone prefers Basic whenever `user`
   or `pass` is present.
 - A successful listing does not prove read/write access to individual files.
