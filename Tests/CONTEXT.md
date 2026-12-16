@@ -20,6 +20,8 @@ inventories, cancellation, session transfer telemetry and UI state. GCS naming
 coverage keeps supported siblings visible and rejects ambiguous paths/hidden
 folder descendants; warning-store-only tests were removed with that feature.
 Security/data-integrity fault tests remain.
+Reimport tests require an exact directory version and stable remote identity;
+they reject unverified names, files and deletion-conflicted items.
 Each mocked session routes to its own locked HTTP fixture; missing handlers fail
 requests instead of hanging. MoveRC is shared from `Helpers/MoveRC.swift`.
 
@@ -48,3 +50,9 @@ ProviderRegistry expectations include SMB. Real SMB2 loopback RC operations were
 checked separately; platform Finder/Windows/NAS sign-off remains outside the suite.
 
 FTPConfigurationTests covers exclusive TLS modes, default ports, validation and absolute/home root preservation.
+
+S3 tests cover configuration and credential handling, reconciliation, stale
+verification, connection lifecycle, naming, read-only enforcement, checksums and
+move failures. A disposable local rclone `serve s3` fixture exercised empty
+directory markers, small copy/checksum, multipart upload and RC stat hashes.
+This is not a Finder or external-service validation.

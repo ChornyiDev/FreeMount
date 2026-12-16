@@ -3,6 +3,8 @@ import Foundation
 /// Removes credential material before server errors reach UI, logs, or journals.
 public enum CredentialRedactor {
     private static let secretPatterns = [
+        #"(?i)(["']?(?:(?:aws_)?(?:access_key_id|secret_access_key|session_token)|x-amz-security-token)["']?\s*[:=]\s*")(?:\\.|[^"\\])*""#,
+        #"(?i)(["']?(?:(?:aws_)?(?:access_key_id|secret_access_key|session_token)|x-amz-security-token)["']?\s*[:=]\s*["']?)[^\s,;"'}]+"#,
         #"(?i)(["']?(?:service_account_credentials|token)["']?\s*[:=]\s*")(?:\\.|[^"\\])*""#,
         #"(?s)(-----BEGIN (?:RSA )?PRIVATE KEY-----).*?-----END (?:RSA )?PRIVATE KEY-----"#,
         #"(?i)([\"']?private[_-]?key[\"']?\s*[:=]\s*\")(?:\\.|[^\"\\])*\""#,

@@ -1,13 +1,12 @@
 import SwiftUI
 
 /// FTP uses the same section, verification and save pattern as SFTP/WebDAV.
-struct FTPConnectionForm<ProviderPicker: View>: View {
+struct FTPConnectionForm: View {
     let keychain: KeychainService
     let supervisor: RcloneProcessSupervisor
     let existingNames: [String]
     let onSave: (RemoteConfig) -> Void
     let onCancel: () -> Void
-    let providerPicker: ProviderPicker
     @Binding var name: String
     @Binding var isCustomName: Bool
     @FocusState private var isNameFocused: Bool
@@ -60,7 +59,6 @@ struct FTPConnectionForm<ProviderPicker: View>: View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DSSpacing.xl) {
-                    providerPicker
                     VStack(alignment: .leading, spacing: DSSpacing.lg) {
                         connectionNameSection
                         serverSection

@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-version="1.75.1"
+version="1.76.0"
 cache_dir="$("${PROJECT_DIR:?PROJECT_DIR is required}/scripts/download-rclone-runtime.sh")"
 helpers_dir="${TARGET_BUILD_DIR:?TARGET_BUILD_DIR is required}/${CONTENTS_FOLDER_PATH:?CONTENTS_FOLDER_PATH is required}/Helpers"
 license_dir="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH:?UNLOCALIZED_RESOURCES_FOLDER_PATH is required}/Licenses"

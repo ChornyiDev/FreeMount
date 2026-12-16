@@ -3,13 +3,12 @@ import UniformTypeIdentifiers
 
 /// Form for creating and configuring an SFTP connection with SSH config import,
 /// key auto-discovery, and zero-trust tunnel presets.
-struct SFTPConnectionForm<ProviderPicker: View>: View {
+struct SFTPConnectionForm: View {
     let keychain: KeychainService
     let supervisor: RcloneProcessSupervisor
     let existingNames: [String]
     let onSave: (RemoteConfig) -> Void
     let onCancel: () -> Void
-    let providerPicker: ProviderPicker
 
     @Binding var name: String
     @Binding var isCustomName: Bool
@@ -74,7 +73,6 @@ struct SFTPConnectionForm<ProviderPicker: View>: View {
         VStack(spacing: 0) {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: DSSpacing.xl) {
-                    providerPicker
                     form
                 }
                 .padding(DSSpacing.xl)

@@ -163,7 +163,8 @@ public final class FreeMountFileProviderItem: NSObject, NSFileProviderItem, NSFi
             modifiedAt: item.modifiedAt,
             remoteObjectID: item.remoteObjectID,
             isPinned: isPinned,
-            isReadOnly: isReadOnly || item.isReadOnly
+            isReadOnly: isReadOnly || item.isReadOnly,
+            displayName: item.remoteObjectID == "virtual:shared-with-me" || (item.parentPath.isEmpty && item.filename == "Shared with me") ? item.filename : nil
         )
 
         self.init(
@@ -208,12 +209,13 @@ public final class FreeMountFileProviderItem: NSObject, NSFileProviderItem, NSFi
         modifiedAt: Date?,
         remoteObjectID: String?,
         isPinned: Bool = false,
-        isReadOnly: Bool = false
+        isReadOnly: Bool = false,
+        displayName: String? = nil
     ) -> NSFileProviderItemVersion {
         let idPart = remoteObjectID ?? "none"
         let datePart = modifiedAt?.timeIntervalSince1970 ?? 0
         let contentTag = "\(path):\(size):\(datePart):\(idPart)"
-        let metaTag = "\(contentTag):\(isPinned ? "pin1" : "pin0"):\(isReadOnly ? "ro1" : "ro0")"
+        let metaTag = "\(contentTag):\(isPinned ? "pin1" : "pin0"):\(isReadOnly ? "ro1" : "ro0")" + (displayName.map { ":name:\($0)" } ?? "")
         return NSFileProviderItemVersion(
             contentVersion: Data(contentTag.utf8),
             metadataVersion: Data(metaTag.utf8)

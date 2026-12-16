@@ -49,13 +49,35 @@ can proceed. To skip the warning (or for your own quota), create a free
 `Configs/Secrets.xcconfig`. SFTP, WebDAV, SMB and FTP/FTPS need no OAuth at
 all.
 
-## Does a source build keep working?
+## Keeping the 7-day signature fresh
 
-Yes. Unlike iPhone development profiles, macOS does not re-check the weekly
-provisioning window at launch: apps signed with your own Apple Development
-identity run on your Mac for months (confirmed by the project author).
-If a future macOS ever refuses to launch the app, re-running the installer
-re-signs everything in one step.
+A personal-team provisioning profile expires seven days after signing. The app
+and its File Provider extension are signed with that profile, so once it lapses
+macOS can refuse to launch the app, load the extension or accept the installed
+bundle. Re-sign before that happens:
+
+```bash
+./scripts/renew-app.sh --force   # rebuild and reinstall right now
+./scripts/schedule-renewal.sh    # install a daily 03:00 renewal check
+./scripts/schedule-renewal.sh status
+./scripts/schedule-renewal.sh uninstall
+```
+
+The launchd job installed by `schedule-renewal.sh` runs `renew-app.sh` every
+night at 03:00 local time. The script rebuilds only when the installed profile
+is within two days of expiry or is already invalid, so it renews roughly every
+five days and retries the following night after a missed or failed run. A run
+reuses the Release build cache in `build/install-dd`, quits the running app,
+replaces `/Applications/FreeMount.app` and therefore removes the previous
+build, verifies the new signature and profile, relaunches the app and keeps the
+last eight logs in `build/renewal/`. Failures raise a macOS notification.
+
+The job needs the Mac logged in and awake at 03:00 (launchd runs a missed
+calendar job after wake), Xcode still signed in to your Apple ID, and the
+repository at the path used when the job was installed. It does not run
+`git pull`: update the source deliberately with `git pull` and
+`./scripts/install-from-source.sh`, or run `renew-app.sh --force` when you want
+a rebuild without changing code.
 
 ## Limitations of this distribution track
 

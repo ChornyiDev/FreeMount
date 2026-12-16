@@ -103,6 +103,24 @@ final class FileProviderItemAndEnumeratorTests: XCTestCase {
         XCTAssertFalse(item.capabilities.contains(.allowsDeleting))
     }
 
+    func testSharedWithMeRootAvoidsRealFolderNamesWithoutChangingIdentity() {
+        let original = GoogleDriveFileProviderBackend.sharedWithMeRootItem
+        let root = GoogleDriveFileProviderBackend.sharedWithMeRootItem(existingNames: ["Shared with me", "shared with me (freemount)"])
+        XCTAssertEqual(root.filename, "Shared with me (FreeMount 2)")
+        XCTAssertEqual(root.path, original.path)
+        XCTAssertEqual(FreeMountFileProviderItem(item: root).itemIdentifier, FreeMountFileProviderItem(item: original).itemIdentifier)
+        XCTAssertNotEqual(FreeMountFileProviderItem(item: root).itemVersion.metadataVersion,
+                          FreeMountFileProviderItem(item: original).itemVersion.metadataVersion)
+        XCTAssertTrue(root.isReadOnly)
+        XCTAssertEqual(GoogleDriveFileProviderBackend.sharedWithMeRootItem(existingNames: []).filename, "Shared with me")
+    }
+
+    func testSharedWithMeRealFolderMetadataSignalsCanonicalName() {
+        let item = FileProviderRemoteItem(id: "real", parentPath: "", path: "Shared with me", filename: "Shared with me", contentSize: 0, isDirectory: true, remoteObjectID: "real")
+        let old = FreeMountFileProviderItem.makeVersion(path: item.path, size: 0, modifiedAt: nil, remoteObjectID: "real")
+        XCTAssertNotEqual(FreeMountFileProviderItem(item: item).itemVersion.metadataVersion, old.metadataVersion)
+    }
+
     func testSharedWithMePathRoutingPreservesHierarchy() throws {
         let root = GoogleDriveFileProviderBackend.sharedWithMePath
         let nested = root + "/Team/Report.pdf"
@@ -601,6 +619,28 @@ final class FileProviderItemAndEnumeratorTests: XCTestCase {
         store.removePinned("docs", forDomain: domainId)
         XCTAssertFalse(store.isPinned("docs", forDomain: domainId))
         XCTAssertFalse(store.isOrInheritsPinned("docs/sub/report.pdf", forDomain: domainId))
+    }
+
+    func testOfflineEvictionOnlyIgnoresConfirmedMissingItems() {
+        XCTAssertTrue(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(NSFileProviderError(.noSuchItem)))
+        XCTAssertTrue(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOENT))))
+        XCTAssertTrue(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(CocoaError(.fileNoSuchFile)))
+        XCTAssertTrue(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(CocoaError(.fileReadNoSuchFile)))
+        XCTAssertFalse(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(NSFileProviderError(.unsyncedEdits)))
+        XCTAssertFalse(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(NSFileProviderError(.nonEvictable)))
+        XCTAssertFalse(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(CocoaError(.fileWriteNoPermission)))
+        XCTAssertFalse(FreeMountFileProviderErrorMapping.isAlreadyAbsentFromCache(CancellationError()))
+    }
+
+    func testPinnedItemHasExplicitDownloadRetryAction() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appendingPathComponent("App/FileProviderExtension/Info.plist"))
+        let plist = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let ext = try XCTUnwrap(plist["NSExtension"] as? [String: Any])
+        let actions = try XCTUnwrap(ext["NSExtensionFileProviderActions"] as? [[String: Any]])
+        let retry = try XCTUnwrap(actions.first { $0["NSExtensionFileProviderActionIdentifier"] as? String == "com.freemount.action.downloadOfflineAgain" })
+        XCTAssertEqual(retry["NSExtensionFileProviderActionActivationRule"] as? String,
+                       "SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo.isPinned == 1).@count > 0")
     }
 
     func testItemDecorationReturnsPinBadgeWhenPinned() {

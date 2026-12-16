@@ -56,6 +56,14 @@
             </dict>
             <dict>
                 <key>NSExtensionFileProviderActionIdentifier</key>
+                <string>com.freemount.action.downloadOfflineAgain</string>
+                <key>NSExtensionFileProviderActionName</key>
+                <string>Download Offline Again</string>
+                <key>NSExtensionFileProviderActionActivationRule</key>
+                <string>SUBQUERY(fileproviderItems, $fileproviderItem, $fileproviderItem.userInfo.isPinned == 1).@count > 0</string>
+            </dict>
+            <dict>
+                <key>NSExtensionFileProviderActionIdentifier</key>
                 <string>com.freemount.action.removeOfflineCopy</string>
                 <key>NSExtensionFileProviderActionName</key>
                 <string>Remove Offline Copy</string>

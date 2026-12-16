@@ -1,9 +1,10 @@
 import Foundation
+import Darwin
 
-/// A password verifier is streamed through a private stdin pipe, never a file.
+/// A private temporary file contains only a verifier of the random RC password.
 struct RcloneDaemonLaunch {
-    static func arguments(port: Int) -> [String] {
-        ["rcd", "--rc-addr=127.0.0.1:\(port)", "--config=/dev/null", "--rc-htpasswd=/dev/stdin", "--log-format=json", "--log-level=NOTICE"]
+    static func arguments(port: Int, authenticationPath: String) -> [String] {
+        ["rcd", "--rc-addr=127.0.0.1:\(port)", "--config=/dev/null", "--rc-htpasswd=\(authenticationPath)", "--log-format=json", "--log-level=NOTICE"]
     }
     static func environment(inherited: [String: String]? = nil) -> [String: String] {
         let isExplicit = inherited != nil
@@ -18,12 +19,23 @@ struct RcloneDaemonLaunch {
         }
         return env
     }
-    static func authenticationInput(credentials: RcloneRPCredentials) throws -> Pipe {
-        let pipe = Pipe()
-        try pipe.fileHandleForWriting.write(contentsOf: credentials.htpasswdData)
-        try pipe.fileHandleForWriting.close()
-        return pipe
+    static func authenticationFile(credentials: RcloneRPCredentials) throws -> URL {
+        var path = Array((NSTemporaryDirectory() + "freemount-rc-XXXXXX").utf8CString)
+        let fd = mkstemp(&path)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        let url = URL(fileURLWithPath: String(cString: path))
+        let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        do {
+            try file.write(contentsOf: credentials.htpasswdData)
+            try file.close()
+            return url
+        } catch {
+            try? file.close()
+            try? FileManager.default.removeItem(at: url)
+            throw error
+        }
     }
+
 }
 
 /// Do not forward the local Authorization header via redirects or cached login.

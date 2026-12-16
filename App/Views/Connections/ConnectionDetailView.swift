@@ -20,6 +20,10 @@ struct ConnectionDetailView: View {
     @State private var reauthorizeError: String?
     @State private var showKeyImporter = false
     @State private var showDeleteConfirmation = false
+    @State private var s3AccessKey = ""
+    @State private var s3SecretKey = ""
+    @State private var s3SessionToken = ""
+    @State private var s3ReplacementRevision = UUID()
 
     private var status: MountStatus { appState.status(for: remote.id) }
     private var health: ConnectionHealth { appState.health(for: remote.id) }
@@ -215,6 +219,25 @@ struct ConnectionDetailView: View {
                         .disabled(isReauthorizing)
                     }
                 }
+            } else if remote.provider == .s3 {
+                formSection(title: "S3 CREDENTIALS") {
+                    if let config = remote.s3Configuration {
+                        LabeledContent("Provider", value: config.provider.displayName)
+                        LabeledContent("Endpoint", value: config.endpoint)
+                        LabeledContent("Bucket", value: remote.bucketOrRootPath)
+                        Text("Enter the complete new credential set. The previous credentials are retained if verification or saving fails.")
+                            .font(.caption).foregroundStyle(Color.dsTextMuted)
+                        TextField("Access Key ID", text: $s3AccessKey).textFieldStyle(.roundedBorder).autocorrectionDisabled().disabled(isReauthorizing)
+                        SecureField("Secret Access Key", text: $s3SecretKey).textFieldStyle(.roundedBorder).disabled(isReauthorizing)
+                        SecureField("Session Token (optional)", text: $s3SessionToken).textFieldStyle(.roundedBorder).disabled(isReauthorizing)
+                        Text("The test checks listing access, not write permission.").font(.caption).foregroundStyle(Color.dsTextMuted)
+                        if let reauthorizeError { Text(reauthorizeError).font(.caption).foregroundStyle(Color.dsRed) }
+                        Button(isReauthorizing ? "Verifying…" : "Verify & Replace Credentials", action: replaceS3Credentials)
+                            .disabled(isReauthorizing || s3AccessKey.isEmpty || s3SecretKey.isEmpty)
+                    } else {
+                        Text("The S3 connection settings are unavailable.").font(.caption).foregroundStyle(Color.dsRed)
+                    }
+                }
             } else if remote.provider == .sftp {
                 formSection(title: "SFTP SERVER") {
                     if let sftp = remote.sftpConfiguration {
@@ -403,6 +426,12 @@ struct ConnectionDetailView: View {
         editedName      = remote.name
         editedAutoMount = remote.autoMountAtLaunch
         editedReadOnly  = remote.isReadOnly
+        s3AccessKey = ""
+        s3SecretKey = ""
+        s3SessionToken = ""
+        s3ReplacementRevision = UUID()
+        isReauthorizing = false
+        reauthorizeError = nil
     }
 
     private var hasChanges: Bool {
@@ -482,6 +511,43 @@ struct ConnectionDetailView: View {
                     isReauthorizing = false
                 }
             }
+        }
+    }
+
+    private func replaceS3Credentials() {
+        guard let configuration = remote.s3Configuration, let account = remote.keychainAccountKey, !isReauthorizing else { return }
+        let accessKey = s3AccessKey, secretKey = s3SecretKey, sessionToken = s3SessionToken
+        let selectedRemote = remote
+        let revision = UUID()
+        s3ReplacementRevision = revision
+        isReauthorizing = true
+        reauthorizeError = nil
+        Task { @MainActor in
+            do {
+                let replacementRevision = await S3CredentialReplacementCoordinator.shared.begin(account: account)
+                let client = try await supervisor.startDaemon()
+                try await S3CredentialReplacement.replace(configuration: configuration, bucket: selectedRemote.bucketOrRootPath,
+                    remoteName: selectedRemote.name, accessKey: accessKey, secretKey: secretKey, sessionToken: sessionToken,
+                    verify: { options in await ConnectionPreflightService.shared.verify(client: client, backendOptions: options) },
+                    publish: { credential in
+                        try await S3CredentialReplacementCoordinator.shared.commit(account: account, revision: replacementRevision) {
+                            try await keychain.replaceCredential(credential, account: account)
+                        }
+                    })
+                if s3ReplacementRevision == revision {
+                    s3AccessKey = ""; s3SecretKey = ""; s3SessionToken = ""
+                    _ = await appState.validateAndRefreshConnection(selectedRemote)
+                }
+            } catch {
+                if s3ReplacementRevision == revision {
+                    if case S3CredentialReplacementError.superseded = error {
+                        reauthorizeError = "A newer credential replacement superseded this attempt."
+                    } else {
+                        reauthorizeError = "Could not replace credentials. Check the connection settings, credentials and Keychain access."
+                    }
+                }
+            }
+            if s3ReplacementRevision == revision { isReauthorizing = false }
         }
     }
 
