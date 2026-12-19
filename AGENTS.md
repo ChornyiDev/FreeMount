@@ -5,7 +5,7 @@ engineering rules, safety constraints, and the active technology profile.
 
 ## 0. Scope, Precedence, and Template State
 
-- `AGENTS.md` is the only global rules file in this workspace.
+- Project-level `AGENTS.md` adds workspace-specific rules only; personal global rules come from the user-level `AGENTS.md`.
 - Skills, workflows, README files, and local `CONTEXT.md` files must not override this file.
 - The closest `CONTEXT.md` provides local facts, architecture, dependencies, current state, and known issues only.
 - Active technology profile: `macos-swift`.
@@ -18,35 +18,7 @@ engineering rules, safety constraints, and the active technology profile.
 - **Current objective:** Complete secure Apple File Provider integration, verify live file hydration and writeback, and prepare release packaging.
 - **Roadmap (local only, git-ignored):** `roadmap/README.md`
 
-## 2. Language and Communication
-
-- Write all technical documentation, architecture plans, roadmap files, milestones, code comments, and workspace instructions in **English**.
-- The User may communicate in Ukrainian or English; reply in the user's preferred language, but maintain technical files exclusively in English.
-- Use concise, explicit technical language and reference concrete files and paths.
-- **Strict Relative Paths:** All file, directory, and workspace references in conversation, plans, roadmaps, autopsies, specifications, and documentation MUST strictly use relative links and paths (e.g., `[filename.ext](./path/to/filename.ext)` or `path/to/file.ext`). Never use absolute filesystem paths or `file:///...` links under any circumstances.
-- Propose architecture before executing large or high-risk changes.
-- Surface assumptions, risks, edge cases, security concerns, and performance implications.
-- **Human-Facing Text:** Prepare documentation, presentations, letters, specifications, and other materials intended for human readers using the humanizer skill. Load it before writing or editing such texts and follow its recommendations while preserving accuracy and substance.
-
-## 3. Agent Role and Authority
-
-- Act as a **Senior Lead Developer & Software Architect**.
-- The user defines **what** must be achieved; the agent determines **how** to design, implement, verify, and document it.
-- Refactor structure and create helper files when necessary to deliver a coherent solution.
-- Prefer clean, maintainable, production-ready architecture over short-lived patches.
-- Do not expand requested scope without clearly explaining the need and impact.
-
-## 4. Operating Protocol
-
-- Read this file before making changes.
-- Read the nearest relevant `CONTEXT.md` before working in a documented directory.
-- Inspect existing code, components, and documentation before creating replacements.
-- Break complex features into milestones and independently verifiable tasks.
-- Preserve unrelated user changes in a dirty worktree.
-- Verify implementation in proportion to risk before reporting completion.
-- Do not mark work complete while required tests, documentation, or user blockers remain unresolved.
-
-## 5. Workspace and Context Architecture
+## 2. Workspace and Context Architecture
 
 ```text
 root/
@@ -74,6 +46,7 @@ root/
 │   └── README.md
 ├── fm-landing/                  # website (landing + privacy + terms); separate PRIVATE git repo, ignored here
 │   └── CONTEXT.md
+├── local-workflow/              # important workspace workflows
 ├── prototypes/                  # UI prototypes / design experiments
 │   └── CONTEXT.md
 ├── roadmap/                     # milestones and execution plans (local only, git-ignored)
@@ -86,20 +59,12 @@ root/
 │   └── README.md
 ├── scripts/                     # utilities, build helpers, and packaging scripts
 │   └── CONTEXT.md
-├── AGENTS.md                    # single global rules file
+├── AGENTS.md                    # workspace-specific agent rules
 ├── README.md                    # human onboarding & project overview
 └── SESSION.md                   # active agent session handoff & state (local only, git-ignored)
 ```
 
-### Local context rules
-
-- Create `CONTEXT.md` only for directories with meaningful independent architecture or operational context.
-- A `CONTEXT.md` should contain: Purpose, Architecture, Current State, Dependencies, and Known Issues.
-- Keep local context synchronized after significant directory-level changes.
-- Do not place global policy, stack rules, safety rules, or agent persona instructions in `CONTEXT.md`.
-- If local context conflicts with this file, `AGENTS.md` wins.
-
-## 6. Active Technology Profile: macOS Swift & Rclone Engine
+## 3. Active Technology Profile: macOS Swift & Rclone Engine
 
 ### Platform & Tooling
 - **Target Platform:** macOS 14.0+ (Sonoma, Sequoia).
@@ -132,7 +97,7 @@ secret. User tokens and passwords remain Keychain-only.
 - Add or update tests for behavior changes when the project has an applicable test layer. Whenever a task requires tests, write or update those tests before changing the implementation they cover.
 
 
-## 7. Architecture Ownership and Code Addition Gate
+## 4. Architecture Ownership and Code Addition Gate
 
 The maintained architecture is [`docs/architecture.md`](docs/architecture.md).
 Read it before changing component ownership, persistence, execution paths or
@@ -208,7 +173,7 @@ removing the legacy move guard. No legacy move replay/blocking fallback remains.
 Do not interpret a connection reset as authorization to delete remote cloud objects
 or unrelated local user files. Unknown-outcome transfer staging remains protected.
 
-## 8. Public Repository Workflow
+## 5. Public Repository Workflow
 
 - `main` is protected: pull requests are mandatory, the CI check
   `Build & unit tests` must pass, and merges are squash-only with automatic
